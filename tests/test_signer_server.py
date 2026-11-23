@@ -163,6 +163,20 @@ def test_payment_uses_the_signers_own_fee_table(tmp_path):
     assert transfer[transfer.index("--amount") + 1] == "1.300000000"
 
 
+def test_quant_is_paid_at_the_signers_fee(tmp_path):
+    rec = _Recorder()
+    signer = _signer(
+        rec, tmp_path, fees_tao={"text": 0.7, "image": 0.4, "quant": 0.6}
+    )
+    res = signer.handle(_req(OP_PAY, CK, ("text", "image", "quant")))
+    assert res.ok
+    # 0.7 + 0.4 + 0.6, still under the 2.0 per-request cap.
+    assert res.amount_rao == 1_700_000_000
+    transfer = [c for c in rec.calls if "transfer" in c][0]
+    assert transfer[transfer.index("--amount") + 1] == "1.700000000"
+    assert transfer[transfer.index("--destination") + 1] == DEST
+
+
 def test_a_tournament_without_a_fee_here_is_closed_not_a_crash(tmp_path):
     """Dropping a type from fees_tao is how a tournament is frozen. The
     signer's table is the authoritative one, so it must refuse the type

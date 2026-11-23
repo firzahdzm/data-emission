@@ -268,10 +268,34 @@ def test_a_tournament_without_a_fee_shows_as_closed(app, monkeypatch):
     assert 'value="image"' in html
     assert 'value="env"' not in html
     assert 'class="tournament-type is-closed"' in html
-    closed = html[html.index('class="tournament-type is-closed"'):]
+    # quant has no fee in this config either, so it is closed too; look
+    # at env's own label.
+    closed = html[html.index('title="Turnamen env sudah ditutup"'):]
     closed = closed[:closed.index("</label>")]
     assert "env" in closed and "ditutup" in closed
     assert "disabled" in closed
+
+
+def test_quant_is_on_the_card_with_its_fee(app, monkeypatch):
+    from types import SimpleNamespace
+
+    monkeypatch.delenv("EMISSION_DEV_USER", raising=False)
+    app.state.config = SimpleNamespace(
+        admin_users=["alice"],
+        tournament=SimpleNamespace(
+            address="5Ef5",
+            fees_tao={"text": 0.7, "image": 0.4, "quant": 0.6},
+        ),
+    )
+    html = TestClient(app).get("/", headers={"X-Remote-User": "alice"}).text
+
+    assert 'value="quant"' in html
+    box = html[html.index('value="quant"'):]
+    box = box[:box.index("</label>")]
+    assert "0.6 τ" in box
+    # Open tournaments first; the closed env sits at the end.
+    assert html.index('value="image"') < html.index('value="quant"')
+    assert html.index('value="quant"') < html.index('class="tournament-type is-closed"')
 
 
 def test_the_action_log_starts_collapsed(app, monkeypatch):

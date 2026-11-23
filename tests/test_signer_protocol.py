@@ -22,6 +22,14 @@ def test_request_round_trips():
     assert SignRequest.from_line(req.to_line()) == req
 
 
+def test_quant_is_a_tournament_type():
+    """The compression tournament (validator path /training_repo/quant)
+    opened 2026-11-15 with a 0.6 TAO fee, paid to the same collection
+    address as the others."""
+    req = SignRequest(op=OP_PAY, coldkey=CK, types=("quant",), secret=UNLOCK)
+    assert SignRequest.from_line(req.to_line()).types == ("quant",)
+
+
 def test_a_request_without_an_unlock_value_is_refused():
     with pytest.raises(ProtocolError):
         SignRequest.from_line(

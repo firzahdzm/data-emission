@@ -39,7 +39,9 @@ OP_BALANCES = "balances"
 OP_STAKE = "stake"
 OPS = (OP_PAY, OP_UNSTAKE, OP_SWEEP, OP_DISTRIBUTE, OP_BALANCES, OP_STAKE)
 
-TOURNAMENT_TYPES = ("text", "image", "env")
+# Also the order of the boxes on a card: open tournaments first, env (closed
+# 2026-10-22) last. quant is the compression tournament, opened 2026-11-15.
+TOURNAMENT_TYPES = ("text", "image", "quant", "env")
 
 
 class ProtocolError(Exception):

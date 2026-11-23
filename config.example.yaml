@@ -47,5 +47,6 @@ tournament:
   fees_tao:
     text: 0.7
     image: 0.4
+    quant: 0.6   # compression, opened 2026-11-15
 
 signer_socket: /run/emission-signer/emission-signer.sock

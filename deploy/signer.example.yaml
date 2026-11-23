@@ -8,6 +8,7 @@ destination: 5Ef5JgNv14LY4UEQFHbRQkf8TnegDV3AfAbcsJe5T2w6VQdo
 fees_tao:
   text: 0.7
   image: 0.4
+  quant: 0.6   # compression, opened 2026-11-15
 netuid: 56
 wallet_path: /root/.bittensor/wallets
 # Hard ceilings enforced here, where a buggy or compromised web app

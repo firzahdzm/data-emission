@@ -11,6 +11,9 @@ import httpx
 # A coldkey that has never deposited returns 404 with a "detail" message.
 DEFAULT_BASE_URL = "https://api.sn56.io"
 TOURNAMENT_BALANCE_PATH = "/tournament/balance/{coldkey}"
+# The start of that message — the only 404 that means "no account". A
+# bare "Not Found" is what a server answers for a path it does not serve.
+NO_ACCOUNT_DETAIL = "Coldkey balance not found"
 
 
 @dataclass(frozen=True)
@@ -61,11 +64,14 @@ class GradientsClient:
         Returns None when the coldkey has no tournament account — the API
         404s in that case, which is an ordinary state (the wallet simply
         never paid a buy-in), not a failure. A network or server error
-        raises instead, so the caller can tell the two apart.
+        raises instead, so the caller can tell the two apart. So does any
+        other 404: when api.gradients.io dropped this path, reading its
+        bare "Not Found" as "no account" had every card claim its wallet
+        never deposited.
         """
         path = TOURNAMENT_BALANCE_PATH.format(coldkey=coldkey)
         response = self._request_with_retry("GET", path)
-        if response.status_code == 404:
+        if response.status_code == 404 and _is_no_account(response):
             return None
         response.raise_for_status()
         return _parse_tournament_balance(response.json())
@@ -86,6 +92,14 @@ class GradientsClient:
             raise last_exc
         resp.raise_for_status()
         return resp  # unreachable; keep type checker happy
+
+
+def _is_no_account(response: httpx.Response) -> bool:
+    try:
+        detail = (response.json() or {}).get("detail")
+    except (ValueError, AttributeError):
+        return False
+    return isinstance(detail, str) and detail.startswith(NO_ACCOUNT_DETAIL)
 
 
 def _parse_tournament_balance(payload: dict) -> TournamentBalance:

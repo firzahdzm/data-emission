@@ -656,7 +656,7 @@ The dashboard's coldkey cards come from a second, slower job:
 
 - **TaoStats** `/v1/accounts/{address}` — TAO balance per coldkey
 - **Gradients** `api.sn56.io/tournament/balance/{coldkey}` (was api.gradients.io until 2026-11-24) — tournament
-  deposit; no API key, and a 404 simply means that coldkey never paid a buy-in
+  deposit; no API key. Only a 404 saying "Coldkey balance not found" means that coldkey never paid a buy-in; any other 404 (a bare "Not Found" is a path the host no longer serves) is an error and leaves the card blank
 
 It runs every `polling.balance_interval_hours` (default 24) and once at
 startup when `run_on_startup` is true — without that startup run the cards

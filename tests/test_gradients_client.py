@@ -1,4 +1,5 @@
 import httpx
+import pytest
 import respx
 
 from emission_tracker.gradients_client import GradientsClient, TournamentBalance
@@ -43,3 +44,24 @@ def test_a_coldkey_that_never_deposited_has_no_account():
         })
     )
     assert GradientsClient().get_tournament_balance(COLDKEY) is None
+
+
+@respx.mock
+def test_a_missing_route_is_an_error_not_a_missing_account():
+    """What api.gradients.io answered once it dropped this path. Read as
+    "no account", it made every card claim its wallet never deposited
+    for six days; as an error, the card shows a blank instead."""
+    respx.get(f"{BASE_URL}{PATH}").mock(
+        return_value=httpx.Response(404, json={"detail": "Not Found"})
+    )
+    with pytest.raises(httpx.HTTPStatusError):
+        GradientsClient().get_tournament_balance(COLDKEY)
+
+
+@respx.mock
+def test_a_404_page_from_something_in_between_is_an_error_too():
+    respx.get(f"{BASE_URL}{PATH}").mock(
+        return_value=httpx.Response(404, text="<html><body>404 Not Found</body></html>")
+    )
+    with pytest.raises(httpx.HTTPStatusError):
+        GradientsClient().get_tournament_balance(COLDKEY)

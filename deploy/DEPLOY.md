@@ -8,7 +8,7 @@ Minimum spec (more than enough):
 - 1 vCPU
 - 1 GB RAM (2 GB nyaman)
 - 10 GB SSD
-- Outbound HTTPS to `api.taostats.io` and `api.gradients.io`
+- Outbound HTTPS to `api.taostats.io` and `api.sn56.io`
 
 ## 2. System prerequisites
 
@@ -654,8 +654,8 @@ polled and the coldkey cards stay empty.
 
 The dashboard's coldkey cards come from a second, slower job:
 
-- **TaoStats** `account/latest/v1` — TAO balance per coldkey
-- **Gradients** `api.gradients.io/tournament/balance/{coldkey}` — tournament
+- **TaoStats** `/v1/accounts/{address}` — TAO balance per coldkey
+- **Gradients** `api.sn56.io/tournament/balance/{coldkey}` (was api.gradients.io until 2026-11-24) — tournament
   deposit; no API key, and a 404 simply means that coldkey never paid a buy-in
 
 It runs every `polling.balance_interval_hours` (default 24) and once at
@@ -695,5 +695,5 @@ sudo crontab -e
 | `Permission denied: data/emissions.db` | Wrong ownership | `chown -R emission:emission /opt/emission-tracker/data` |
 | Dashboard shows nothing for 5+ minutes | First snapshot in progress | Wait ~10 min, check `journalctl` |
 | Coldkey cards empty | `config.yaml` on the VPS has no coldkeys, or the balance job hasn't run | Copy the roster over (step 8), restart, watch for "balance refresh" in the log |
-| All tournament balances blank | Egress to `api.gradients.io` blocked | `curl https://api.gradients.io/tournament/balance/<coldkey>` from the VPS |
+| All tournament balances blank | Egress to `api.sn56.io` blocked | `curl https://api.sn56.io/tournament/balance/<coldkey>` from the VPS |
 | Snapshot slower than usual right after a restart | Snapshot and balance seeds share the rate limiter at startup | Expected; ~10 min instead of ~9 |

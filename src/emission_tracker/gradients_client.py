@@ -3,12 +3,13 @@ from dataclasses import dataclass
 
 import httpx
 
-# Verified against the live Gradients API on 2026-09-06. No authentication.
-# Response shape for a coldkey that has deposited:
-#   {"coldkey": "5H…", "balance_rao": 2709999999, "total_sent_rao": 195459999999,
-#    "transfer_count": 69, "last_transfer_at": "2026-08-31T11:12:12Z", ...}
+# Verified against the live API on 2026-11-30. No authentication.
+# api.gradients.io stopped serving this path around 2026-11-24; api.sn56.io
+# answers with the same shape for a coldkey that has deposited:
+#   {"coldkey": "5H…", "balance_rao": 609999999, "total_sent_rao": 196559999999,
+#    "transfer_count": 71, "last_transfer_at": "2026-11-30T06:53:12Z", ...}
 # A coldkey that has never deposited returns 404 with a "detail" message.
-DEFAULT_BASE_URL = "https://api.gradients.io"
+DEFAULT_BASE_URL = "https://api.sn56.io"
 TOURNAMENT_BALANCE_PATH = "/tournament/balance/{coldkey}"
 
 

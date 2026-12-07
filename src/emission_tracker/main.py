@@ -2,6 +2,7 @@ import logging
 import os
 import sqlite3
 from contextlib import asynccontextmanager
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -119,13 +120,17 @@ def create_app(
         scheduler.start()
 
         if config.polling.run_on_startup:
-            scheduler.add_job(
-                lambda: _safe_snapshot(
-                    conn_factory, client, rate_limiter,
-                    config.subnet_id, config.polling.request_interval_seconds,
-                ),
-                id="initial_run",
-            )
+            # A restart soon after a snapshot would add a second epoch's worth
+            # of emission for less than one epoch of time, so only seed the
+            # snapshot when the last one is a full interval old.
+            if snapshot_is_due(conn_factory, config.polling.interval_minutes):
+                scheduler.add_job(
+                    lambda: _safe_snapshot(
+                        conn_factory, client, rate_limiter,
+                        config.subnet_id, config.polling.request_interval_seconds,
+                    ),
+                    id="initial_run",
+                )
             # Balances refresh only once a day, and an interval job's first
             # run is one full interval away — without this the coldkey cards
             # would sit empty for 24 hours after every restart.
@@ -148,6 +153,29 @@ def create_app(
     app.include_router(api_router, prefix="/api")
     register_pages(app)
     return app
+
+
+def snapshot_is_due(conn_factory, interval_minutes: int, now: datetime | None = None) -> bool:
+    """True when no snapshot exists yet, or the latest is a full interval old.
+
+    Snapshots are one epoch each, so a snapshot taken shortly after a restart
+    would count a whole epoch for a fraction of one. Ids follow time order
+    (see db.py), so the highest id is the latest snapshot.
+    """
+    conn = conn_factory()
+    try:
+        row = conn.execute(
+            "SELECT taken_at FROM snapshots ORDER BY id DESC LIMIT 1"
+        ).fetchone()
+    finally:
+        conn.close()
+    if row is None:
+        return True
+    last = datetime.fromisoformat(row[0])
+    if last.tzinfo is None:
+        last = last.replace(tzinfo=timezone.utc)
+    now = now or datetime.now(timezone.utc)
+    return now - last >= timedelta(minutes=interval_minutes)
 
 
 def _safe_snapshot(conn_factory, client, rate_limiter, subnet_id, request_interval_seconds):

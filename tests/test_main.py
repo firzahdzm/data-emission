@@ -105,3 +105,45 @@ def test_startup_seeds_balances_alongside_the_snapshot(
     else:
         assert "initial_run" not in registered
         assert "initial_balance_run" not in registered
+
+
+def _snapshot_db(tmp_path: Path, taken_at: str | None):
+    import sqlite3
+
+    path = tmp_path / "snap.db"
+    conn = sqlite3.connect(path)
+    conn.execute(
+        "CREATE TABLE snapshots (id INTEGER PRIMARY KEY, taken_at TIMESTAMP NOT NULL, "
+        "block_number INTEGER, status TEXT NOT NULL)"
+    )
+    if taken_at is not None:
+        conn.execute("INSERT INTO snapshots VALUES (4026, ?, 9668599, 'ok')", (taken_at,))
+    conn.commit()
+    conn.close()
+    return lambda: sqlite3.connect(path)
+
+
+def test_no_snapshot_yet_is_due(tmp_path: Path):
+    from emission_tracker.main import snapshot_is_due
+    from datetime import datetime, timezone
+
+    assert snapshot_is_due(_snapshot_db(tmp_path, None), 72, datetime.now(timezone.utc))
+
+
+def test_restart_within_an_interval_does_not_snapshot_again(tmp_path: Path):
+    """The 2026-12-07 restart added #4026, 18 minutes after #4025."""
+    from emission_tracker.main import snapshot_is_due
+    from datetime import datetime, timezone
+
+    conn_factory = _snapshot_db(tmp_path, "2026-12-07T06:42:49.504101+00:00")
+    now = datetime(2026, 12, 7, 7, 0, 46, tzinfo=timezone.utc)
+    assert not snapshot_is_due(conn_factory, 72, now)
+
+
+def test_snapshot_is_due_once_a_full_interval_has_passed(tmp_path: Path):
+    from emission_tracker.main import snapshot_is_due
+    from datetime import datetime, timezone
+
+    conn_factory = _snapshot_db(tmp_path, "2026-12-07T06:42:49.504101+00:00")
+    now = datetime(2026, 12, 7, 8, 0, 49, tzinfo=timezone.utc)  # 78 min later
+    assert snapshot_is_due(conn_factory, 72, now)

@@ -45,8 +45,8 @@ admin_users:
 tournament:
   address: 5Ef5JgNv14LY4UEQFHbRQkf8TnegDV3AfAbcsJe5T2w6VQdo
   fees_tao:
-    text: 0.7
+    text: 0.6
     image: 0.4
-    quant: 0.6   # compression, opened 2026-11-15
+    quant: 0.5   # compression, opened 2026-11-15
 
 signer_socket: /run/emission-signer/emission-signer.sock

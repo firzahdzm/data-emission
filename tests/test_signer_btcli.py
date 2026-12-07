@@ -220,7 +220,15 @@ def test_list_wallets_passes_a_usable_PATH():
 def test_base_env_carries_only_what_btcli_needs():
     from emission_tracker.signer.btcli import base_env
 
-    assert set(base_env()) == {"PATH", "HOME", "TERM", "NO_COLOR"}
+    assert set(base_env()) == {"PATH", "HOME", "TERM", "NO_COLOR", "NO_CACHE"}
+
+
+def test_btcli_runs_without_its_disk_cache():
+    """The cache keeps every chain runtime it has ever seen and loads all
+    of them on every call: 30 of them made each call take 36 seconds."""
+    from emission_tracker.signer.btcli import base_env
+
+    assert base_env()["NO_CACHE"] == "1"
 
 
 def test_success_false_is_a_failure_even_though_btcli_exits_zero():

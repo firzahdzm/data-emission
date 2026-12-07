@@ -289,6 +289,13 @@ def base_env() -> dict:
         # for. These two ask rich for plain text.
         "TERM": "dumb",
         "NO_COLOR": "1",
+        # btcli's disk cache keeps the metadata of every runtime the chain
+        # has ever upgraded to, never drops one, and unpickles all of them
+        # on every call. Reads went from 1.3s in September to 36s in
+        # December, at 30 runtimes, on the way to TRANSFER_TIMEOUT. Without
+        # it btcli fetches the current runtime each time: 1.7s, measured on
+        # the host 2026-12-07, and nothing left behind to grow.
+        "NO_CACHE": "1",
     }
 
 

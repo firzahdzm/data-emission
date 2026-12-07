@@ -171,7 +171,8 @@ def snapshot_is_due(conn_factory, interval_minutes: int, now: datetime | None = 
         conn.close()
     if row is None:
         return True
-    last = datetime.fromisoformat(row[0])
+    # The connection parses TIMESTAMP columns, so this is usually a datetime already.
+    last = row[0] if isinstance(row[0], datetime) else datetime.fromisoformat(row[0])
     if last.tzinfo is None:
         last = last.replace(tzinfo=timezone.utc)
     now = now or datetime.now(timezone.utc)

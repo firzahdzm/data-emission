@@ -111,7 +111,9 @@ def _snapshot_db(tmp_path: Path, taken_at: str | None):
     import sqlite3
 
     path = tmp_path / "snap.db"
-    conn = sqlite3.connect(path)
+    # PARSE_DECLTYPES, as the app's own connections use: TIMESTAMP comes back
+    # as a datetime, not a string.
+    conn = sqlite3.connect(path, detect_types=sqlite3.PARSE_DECLTYPES)
     conn.execute(
         "CREATE TABLE snapshots (id INTEGER PRIMARY KEY, taken_at TIMESTAMP NOT NULL, "
         "block_number INTEGER, status TEXT NOT NULL)"
@@ -120,7 +122,7 @@ def _snapshot_db(tmp_path: Path, taken_at: str | None):
         conn.execute("INSERT INTO snapshots VALUES (4026, ?, 9668599, 'ok')", (taken_at,))
     conn.commit()
     conn.close()
-    return lambda: sqlite3.connect(path)
+    return lambda: sqlite3.connect(path, detect_types=sqlite3.PARSE_DECLTYPES)
 
 
 def test_no_snapshot_yet_is_due(tmp_path: Path):
